@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krillion scores</title>
+<meta name="description" content="Krillion scores: our friends leaderboard and stats.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--sea:#0b2a4a;--sea2:#123b63;--foam:#e8f3ff;
+--bg:light-dark(#f4f8fc,#07182b);--card:light-dark(#ffffff,#0e2440);--ink:light-dark(#0b1e33,#e6f0fb);--muted:light-dark(#566a80,#93a9c2);
+--line:light-dark(#dbe5ef,#1c3757);--krill:#ff6b57;--krill-ink:light-dark(#c8402e,#ff8a78);--gold:#ffc23d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rubik,system-ui,sans-serif;line-height:1.1;margin:0}
+h2{font-size:clamp(24px,3.4vw,32px);font-weight:700;margin-bottom:6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,28px)}
+.scroll{overflow-x:auto}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+/* hero */
+.hero{background:var(--sea);color:var(--foam);position:relative;overflow:hidden;padding:28px 0 36px}
+.hero svg.waves{position:absolute;inset:auto 0 0 0;width:100%;height:90px;pointer-events:none}
+.hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.brand h1{font-size:clamp(34px,5vw,52px);font-weight:800;letter-spacing:-.5px}
+.lede{color:#b9d3ee;margin:0 0 18px;max-width:60ch}
+.board{background:var(--sea2);border-radius:18px;padding:18px clamp(14px,2vw,22px)}
+.board-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.board-head h2{font-size:22px;color:#fff;margin:0}
+.board-head label{font-size:14px;color:#b9d3ee;display:flex;gap:6px;align-items:center}
+.board-head select{background:#0b2a4a;color:#fff;border:1px solid #2d5784;border-radius:8px;padding:6px 8px;min-height:36px}
+.row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #21486f}
+.row:first-of-type{border-top:0}
+.rank{font:800 20px Rubik,sans-serif;color:#7ea3c9;text-align:center}
+.row.r1 .rank{color:var(--gold)}
+.row .nm{font-weight:600;color:#fff;display:flex;justify-content:space-between;gap:8px}
+.row .nm small{color:#9dbbdb;font-weight:400}
+.bar{height:10px;background:#0b2a4a;border-radius:6px;margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:#4f8fd0;border-radius:6px}
+.row.r1 .bar i{background:var(--krill)}
+.avg{font:800 26px Rubik,sans-serif;color:#fff;text-align:right;min-width:3.5ch}
+.empty{color:#b9d3ee;padding:18px 0}
+
+/* form */
+.panel{background:var(--card);color:var(--ink);border-radius:18px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.panel h2{font-size:24px}
+.panel p.sub{margin:0 0 14px;color:var(--muted);font-size:15px}
+.f{display:grid;gap:12px}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.f label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--muted)}
+.f input,.f select{min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px;width:100%}
+#score{font:700 24px Rubik,sans-serif}
+.f textarea{border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 12px;width:100%;resize:vertical;font-size:16px;line-height:1.4}
+.f3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.2fr);gap:12px}
+.parsed{font-size:14px;color:var(--muted);min-height:0}
+.parsed:empty{display:none}
+.parsed .tiles{font-size:22px;letter-spacing:2px;display:block;margin-top:2px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 14px;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.mix{display:grid;gap:10px}
+.mixrow{display:grid;grid-template-columns:110px minmax(0,1fr) 70px;gap:10px;align-items:center;font-size:14px}
+.mixbar{display:flex;height:26px;border-radius:8px;overflow:hidden;background:var(--line)}
+.mixbar i{display:block;height:100%}
+.mixrow b{font-weight:600}
+.mixrow small{color:var(--muted);text-align:right}
+.trophies{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.trophy{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.trophy .e{font-size:28px;line-height:1}
+.trophy b{display:block;font:700 18px Rubik,sans-serif;margin-top:6px}
+.trophy span{font-size:14px;color:var(--muted)}
+.primary{min-height:50px;border:0;border-radius:12px;background:var(--krill);color:#fff;font:700 18px Rubik,sans-serif}
+.primary:disabled{opacity:.55;cursor:default}
+.msg{min-height:22px;font-size:14px;color:var(--muted)}
+.msg.ok{color:light-dark(#11804a,#5fd39a)}.msg.err{color:var(--krill-ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:4px 12px;min-height:34px;font-size:14px}
+
+/* figures */
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:-22px 0 8px;position:relative;z-index:1}
+.fig{background:var(--card);border-radius:14px;padding:14px 16px;box-shadow:0 4px 14px rgba(8,30,60,.10)}
+.fig b{display:block;font:800 30px Rubik,sans-serif;line-height:1.1}
+.fig span{font-size:14px;color:var(--muted)}
+.fig.hot b{color:var(--krill-ink)}
+
+section{padding:36px 0 8px}
+.lead{color:var(--muted);margin:0 0 16px;max-width:70ch}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h3{font-size:18px;margin-bottom:4px}
+.card p{margin:0 0 10px;color:var(--muted);font-size:14px}
+.chartbox{position:relative;height:280px}
+.chartbox.tall{height:340px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--ink);padding:6px 12px;min-height:38px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--krill);color:#fff;font-weight:600}
+
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--muted);font-weight:600;cursor:pointer;user-select:none}
+th[aria-sort]::after{content:" ↓";color:var(--krill-ink)}
+th[aria-sort=ascending]::after{content:" ↑"}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle}
+.best{color:var(--krill-ink);font-weight:700}
+
+.recent td{white-space:normal}
+.del{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;min-height:36px;padding:2px 10px;font-size:13px}
+.del:hover{color:var(--krill-ink);border-color:var(--krill)}
+.days{display:grid;gap:8px}
+.day{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.day .d{font-weight:600;font-size:14px}
+.day .ps{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font-size:13px;border-radius:999px;padding:3px 10px;background:light-dark(#eef3f9,#15304f)}
+.pill.win{background:var(--krill);color:#fff;font-weight:600}
+
+footer{margin-top:40px;background:var(--sea);color:#b9d3ee;padding:22px 0;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center}
+footer button{background:transparent;color:#fff;border:1px solid #2d5784;border-radius:10px;padding:6px 12px;min-height:40px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0b1e33;color:#fff;border-radius:12px;padding:10px 14px;display:none;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:9}
+.toast button{background:var(--krill);color:#fff;border:0;border-radius:8px;padding:6px 12px;min-height:36px}
+.status{font-size:13px;color:#9dbbdb}
+
+@media(max-width:860px){.hero .wrap,.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.f2{grid-template-columns:minmax(0,1fr)}.f3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.f3 label:last-child{grid-column:1/-1}.mixrow{grid-template-columns:80px minmax(0,1fr) 56px}.day{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="brand">
+        <svg width="58" height="44" viewBox="0 0 58 44" aria-hidden="true">
+          <path d="M6 26c6-14 22-20 36-14 6 3 10 8 11 13-5-2-9-1-13 2-8 5-20 6-30 2z" fill="#ff6b57"/>
+          <path d="M14 30l-4 9M20 32l-2 9M26 33l0 9M32 32l2 8M38 30l4 7" stroke="#ff9a8a" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M48 18c4-6 7-12 8-17M50 21c5-3 7-7 8-10" stroke="#ffb3a6" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+          <circle cx="44" cy="19" r="2.6" fill="#0b2a4a"/>
+          <path d="M14 22c6-4 14-6 22-4" stroke="#ff9a8a" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </svg>
+        <h1>Krillion scores</h1>
+      </div>
+      <p class="lede">Everyone pastes their Krillion result from their own phone. The leaderboard ranks the crew by average score, and the stats below keep the arguments honest.</p>
+      <div class="board" aria-live="polite">
+        <div class="board-head">
+          <h2>Leaderboard · average</h2>
+          <label>Min games
+            <select id="minGames"><option>1</option><option>3</option><option selected>5</option><option>10</option><option>20</option></select>
+          </label>
+        </div>
+        <div id="board"><div class="empty">Loading scores…</div></div>
+        <div class="status" id="status"></div>
+      </div>
+    </div>
+
+    <form class="panel f" id="form" autocomplete="off">
+      <div>
+        <h2>Log a game</h2>
+        <p class="sub">Paste the share text straight from Krillion. Score, puzzle number and tiles fill in for you.</p>
+      </div>
+      <label>Your name
+        <input id="player" list="names" maxlength="30" placeholder="e.g. Sam" required>
+        <datalist id="names"></datalist>
+      </label>
+      <div class="chips" id="nameChips"></div>
+      <label>Paste your result
+        <textarea id="paste" rows="4" placeholder="Krillion #155 🦐&#10;440&#10;&#10;🦑🦑🏮🏮🦑🐟🦑"></textarea>
+      </label>
+      <div class="parsed" id="parsed" aria-live="polite"></div>
+      <div class="f3">
+        <label>Score
+          <input id="score" type="number" inputmode="decimal" step="any" required>
+        </label>
+        <label>Puzzle #
+          <input id="puzzle" type="number" inputmode="numeric" min="1" step="1">
+        </label>
+        <label>Date played
+          <input id="date" type="date" required>
+        </label>
+      </div>
+      <label>Note (optional)
+        <input id="note" maxlength="80" placeholder="Lucky start, choked at the end…">
+      </label>
+      <button class="primary" id="submit" type="submit" disabled>Submit score</button>
+      <div class="msg" id="msg">Connecting…</div>
+    </form>
+  </div>
+  <svg class="waves" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 60 Q150 30 300 55 T600 55 T900 55 T1200 50 V90 H0Z" fill="#123b63" opacity=".55"/>
+    <path d="M0 75 Q200 55 400 72 T800 70 T1200 68 V90 H0Z" style="fill:var(--bg)"/>
+  </svg>
+</header>
+
+<main class="wrap">
+  <div class="figs" id="figs"></div>
+
+  <section id="trends">
+    <h2>Scores over time</h2>
+    <p class="lead">Every submitted game, by date. Switch to the rolling average to see who is actually getting better.</p>
+    <div class="card">
+      <div class="toolbar">
+        <div class="seg" id="lineMode">
+          <button type="button" data-m="raw" aria-pressed="true">Each game</button>
+          <button type="button" data-m="roll" aria-pressed="false">5-game rolling avg</button>
+          <button type="button" data-m="cum" aria-pressed="false">Career avg</button>
+        </div>
+      </div>
+      <div class="chartbox tall"><canvas id="cLine" aria-label="Scores over time"></canvas></div>
+    </div>
+  </section>
+
+  <section id="tiles">
+    <h2>Tile breakdown</h2>
+    <p class="lead">What everyone's answers are made of, from every pasted result. Each tile's points are shown in the key; rarer, higher-value tiles sit to the right.</p>
+    <div class="legend" id="tileLegend"></div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Tile mix by player</h3>
+        <p id="mixNote">Share of each player's answers in each tile type, ranked by points per answer.</p>
+        <div class="toolbar"><div class="seg" id="mixMode">
+          <button type="button" data-m="n" aria-pressed="true">By answers</button>
+          <button type="button" data-m="p" aria-pressed="false">By points</button>
+        </div></div>
+        <div class="mix" id="mix"></div>
+      </div>
+      <div class="card">
+        <h3>Group tile totals</h3>
+        <p>Points the crew has earned from each tile type: tiles found × points each.</p>
+        <div class="chartbox"><canvas id="cTiles"></canvas></div>
+      </div>
+    </div>
+    <div class="trophies" id="trophies" style="margin-top:16px"></div>
+  </section>
+
+  <section id="stats">
+    <h2>Player stats</h2>
+    <p class="lead">Tap a column to sort. Consistency is the standard deviation (lower is steadier). Form is the average of the last 5 games versus career. Daily wins count days where you posted the best score of anyone who played.</p>
+    <div class="card scroll">
+      <table id="statTable">
+        <thead><tr id="statHead"></tr></thead>
+        <tbody id="statBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="grid2">
+      <div class="card">
+        <h3>Score distribution</h3>
+        <p>How often each score range comes up, stacked by player.</p>
+        <div class="chartbox"><canvas id="cHist"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Average by day of week</h3>
+        <p>All players combined, with games played on each day.</p>
+        <div class="chartbox"><canvas id="cDow"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Best, average and worst</h3>
+        <p>The range of every player's games.</p>
+        <div class="chartbox"><canvas id="cRange"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Games played and daily wins</h3>
+        <p>Volume versus victories.</p>
+        <div class="chartbox"><canvas id="cWins"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="daily">
+    <div class="grid2">
+      <div>
+        <h2>Daily results</h2>
+        <p class="lead">The last 14 puzzles. The winner of each is highlighted.</p>
+        <div class="card days" id="days"></div>
+      </div>
+      <div>
+        <h2>Recent games</h2>
+        <p class="lead">You can remove a game you entered by mistake.</p>
+        <div class="card scroll">
+          <table class="recent">
+            <thead><tr><th>Player</th><th>Score</th><th>Puzzle</th><th></th></tr></thead>
+            <tbody id="recent"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span id="rule">Scoring: higher is better.</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status"><span id="toastText"></span><button type="button" id="undo">Undo</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+{
+/* ====== PASTE YOUR SUPABASE DETAILS HERE (Project Settings → API) ====== */
+const SUPABASE_URL = 'PASTE_PROJECT_URL_HERE';      // looks like https://abcdefgh.supabase.co
+const SUPABASE_KEY = 'PASTE_ANON_PUBLIC_KEY_HERE';  // the "anon public" / publishable key, NOT the service_role / secret key
+/* ======================================================================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLORS = ['#ff6b57','#3b8fe0','#f5b301','#1fb58f','#9b6bff','#ff4fa3','#00b3c7','#8bc34a','#ff9640','#6c7ae0'];
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+// tile types, in the order given, with a one-letter storage key
+const TILES = [
+  { k:'n', e:'⬛', name:'No answer',         v:0,   c:'#5b6878' },
+  { k:'p', e:'🫧', name:'Plankton',          v:10,  c:'#8fcbe6' },
+  { k:'c', e:'🤡', name:'Too clever',        v:15,  c:'#b07cff' },
+  { k:'s', e:'🐟', name:'Schooler',          v:30,  c:'#3b8fe0' },
+  { k:'r', e:'🦑', name:'Rare',              v:60,  c:'#ff6b57' },
+  { k:'d', e:'🏮', name:'Deep cut',          v:85,  c:'#e0531f' },
+  { k:'k', e:'🌟', name:'One in a krillion', v:100, c:'#ffc23d' },
+];
+const TILE_BY_EMOJI = Object.fromEntries(TILES.map(t => [t.e, t]));
+const TILE_BY_KEY = Object.fromEntries(TILES.map(t => [t.k, t]));
+const tilePts = s => [...(s||'')].reduce((a,k) => a + (TILE_BY_KEY[k]?.v || 0), 0);
+const tilesToEmoji = s => [...(s||'')].map(k => TILE_BY_KEY[k]?.e || '').join('');
+
+// "Krillion #155 🦐\n440\n\n🦑🦑🏮🏮🦑🐟🦑"
+function parseResult(text){
+  const out = { puzzle:null, score:null, tiles:'' };
+  if (!text || !text.trim()) return null;
+  const m = text.match(/krillion\s*#\s*(\d+)/i);
+  if (m) out.puzzle = +m[1];
+  const lines = text.split(/\r?\n/).map(l => l.trim());
+  const start = m ? lines.findIndex(l => /krillion\s*#/i.test(l)) + 1 : 0;
+  for (const l of lines.slice(start)) {
+    const n = l.replace(/[,\s]/g,'').match(/^(-?\d+(?:\.\d+)?)(?:pts|points)?$/i);
+    if (n) { out.score = +n[1]; break; }
+  }
+  for (const l of lines.slice(start)) {
+    for (const ch of Array.from(l.replace(/️/g,''))) { const t = TILE_BY_EMOJI[ch]; if (t) out.tiles += t.k; }
+  }
+  return (out.puzzle || out.score != null || out.tiles) ? out : null;
+}
+const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parseDate = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const fmtDate = s => parseDate(s).toLocaleDateString(undefined, {month:'short', day:'numeric'});
+const r1 = n => n == null || isNaN(n) ? '–' : (Math.round(n*10)/10).toLocaleString();
+const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} } };
+
+let db = null, canEdit = false;
+// a random id for this device, so people can remove their own entries
+let me = store.get('krillion-device');
+if (!me) { me = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2,10); store.set('krillion-device', me); }
+let games = [];          // {id, player, score, date, note, by, at}
+let lowerBetter = false, settingsVersion = null;
+let mixMode = 'n', lineMode = 'raw', sortKey = 'avg', sortDir = -1;
+let lastDeleted = null, toastTimer = null;
+const charts = {};
+
+$('date').value = localDate();
+$('player').value = store.get('krillion-name') || '';
+const savedMin = store.get('krillion-min'); if (savedMin) $('minGames').value = savedMin;
+
+/* ---------- stats ---------- */
+const better = (a, b) => lowerBetter ? a < b : a > b;
+const dayKey = g => g.puzzle ? 'P' + g.puzzle : 'D' + g.date;
+function playerColor(names, n){ return COLORS[names.indexOf(n) % COLORS.length]; }
+
+function computeStats(){
+  const byP = new Map();
+  for (const g of games) { if (!byP.has(g.player)) byP.set(g.player, []); byP.get(g.player).push(g); }
+  // daily winners
+  const byDay = new Map();
+  for (const g of games) { const k = dayKey(g); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(g); }
+  const wins = new Map();
+  for (const [, list] of byDay) {
+    const players = new Set(list.map(g => g.player));
+    if (players.size < 2) continue;
+    const top = list.reduce((a, b) => better(b.score, a.score) ? b : a).score;
+    for (const p of new Set(list.filter(g => g.score === top).map(g => g.player))) wins.set(p, (wins.get(p)||0) + 1);
+  }
+  const contested = [...byDay.values()].filter(l => new Set(l.map(g => g.player)).size >= 2);
+  const out = [];
+  for (const [player, list] of byP) {
+    list.sort((a,b) => a.date.localeCompare(b.date) || a.at - b.at);
+    const s = list.map(g => g.score), n = s.length;
+    const avg = s.reduce((a,b)=>a+b,0)/n;
+    const sorted = [...s].sort((a,b)=>a-b);
+    const median = n%2 ? sorted[(n-1)/2] : (sorted[n/2-1]+sorted[n/2])/2;
+    const sd = Math.sqrt(s.reduce((a,b)=>a+(b-avg)**2,0)/n);
+    const last5 = s.slice(-5), form = last5.reduce((a,b)=>a+b,0)/last5.length;
+    // trend: slope of score per game (least squares)
+    let trend = 0;
+    if (n >= 3) { const mx = (n-1)/2; let num=0, den=0; s.forEach((y,i)=>{ num += (i-mx)*(y-avg); den += (i-mx)**2; }); trend = num/den; }
+    // streak of consecutive days played, ending at latest day played
+    const days = [...new Set(list.map(g => g.date))].sort();
+    let streak = 1, bestStreak = 1;
+    for (let i = 1; i < days.length; i++) {
+      const diff = Math.round((parseDate(days[i]) - parseDate(days[i-1]))/864e5);
+      streak = diff === 1 ? streak + 1 : 1; bestStreak = Math.max(bestStreak, streak);
+    }
+    const daysEntered = contested.filter(l => l.some(g => g.player === player)).length;
+    const tiled = list.filter(g => g.tiles);
+    const tc = Object.fromEntries(TILES.map(t => [t.k, 0]));
+    tiled.forEach(g => { for (const ch of g.tiles) if (ch in tc) tc[ch]++; });
+    const tileTotal = Object.values(tc).reduce((a,b)=>a+b,0);
+    const bestGame = list.reduce((a,b)=>better(b.score,a.score)?b:a);
+    out.push({
+      player, n, avg, median, sd, form, trend,
+      best: lowerBetter ? sorted[0] : sorted[n-1],
+      worst: lowerBetter ? sorted[n-1] : sorted[0],
+      wins: wins.get(player)||0, winRate: daysEntered ? (wins.get(player)||0)/daysEntered : null,
+      streak: bestStreak, days: days.length, last: list[n-1].date, list,
+      tc, tileTotal, tiledGames: tiled.length, tilesPerGame: tiled.length ? tileTotal/tiled.length : null,
+      krillions: tc.k, deep: tc.d, rarePlus: tileTotal ? (tc.r+tc.d+tc.k)/tileTotal : null, bestGame,
+      ppa: tileTotal ? TILES.reduce((a,t)=>a+t.v*tc[t.k],0)/tileTotal : null,
+      blankRate: tileTotal ? tc.n/tileTotal : null,
+      pts: Object.fromEntries(TILES.map(t => [t.k, t.v*tc[t.k]]))
+    });
+  }
+  return out;
+}
+
+/* ---------- render ---------- */
+function render(){
+  const stats = computeStats();
+  const names = [...stats].sort((a,b)=>b.n-a.n).map(s=>s.player);
+  renderBoard(stats);
+  renderFigures(stats);
+  renderTable(stats, names);
+  renderDays(names);
+  renderRecent(names);
+  renderNames(names);
+  renderTiles(stats, names);
+  renderCharts(stats, names);
+  $('rule').textContent = `Scoring: ${lowerBetter ? 'lower' : 'higher'} is better.`;
+}
+
+function renderBoard(stats){
+  const min = +$('minGames').value;
+  const ranked = stats.filter(s => s.n >= min).sort((a,b) => lowerBetter ? a.avg-b.avg : b.avg-a.avg);
+  const pending = stats.filter(s => s.n < min);
+  if (!games.length) { $('board').innerHTML = '<div class="empty">No scores yet. Log the first game.</div>'; return; }
+  if (!ranked.length) { $('board').innerHTML = `<div class="empty">Nobody has ${min} games yet. Lower the minimum to see the board.</div>`; return; }
+  const vals = ranked.map(s => s.avg), hi = Math.max(...vals), lo = Math.min(...vals);
+  const span = hi - lo || 1;
+  $('board').innerHTML = ranked.map((s,i) => {
+    const pct = lowerBetter ? 100 - ((s.avg-lo)/span)*70 : 30 + ((s.avg-lo)/span)*70;
+    return `<div class="row r${i+1}"><div class="rank">${i+1}</div>
+      <div><div class="nm"><span>${esc(s.player)}</span><small>${s.n} game${s.n>1?'s':''} · best ${r1(s.best)}</small></div>
+      <div class="bar"><i style="width:${pct}%"></i></div></div>
+      <div class="avg">${r1(s.avg)}</div></div>`;
+  }).join('') + (pending.length ? `<div class="status" style="padding-top:8px">Not ranked yet: ${pending.map(s=>esc(s.player)+' ('+s.n+')').join(', ')}</div>` : '');
+}
+
+function renderFigures(stats){
+  if (!games.length) { $('figs').innerHTML = ''; return; }
+  const all = games.map(g=>g.score), avg = all.reduce((a,b)=>a+b,0)/all.length;
+  const top = games.reduce((a,b)=>better(b.score,a.score)?b:a);
+  const today = localDate(), todays = games.filter(g=>g.date===today);
+  const hot = [...stats].filter(s=>s.n>=5).sort((a,b)=> lowerBetter ? (a.form-a.avg)-(b.form-b.avg) : (b.form-b.avg)-(a.form-a.avg))[0];
+  const items = [
+    [games.length.toLocaleString(), 'games logged'],
+    [r1(avg), 'group average'],
+    [r1(top.score), `all-time best · ${top.player}`, true],
+    [todays.length, 'games today'],
+    [stats.reduce((a,s)=>a+s.krillions,0), '🌟 one in a krillions'],
+    hot ? [`${(hot.form-hot.avg)>=0?'+':''}${r1(hot.form-hot.avg)}`, `hottest form · ${hot.player}`] : [stats.length, 'players'],
+  ];
+  $('figs').innerHTML = items.map(([v,l,h]) => `<div class="fig${h?' hot':''}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+}
+
+const COLS = [
+  ['player','Player'],['n','Games'],['avg','Average'],['median','Median'],['best','Best'],['worst','Worst'],
+  ['sd','Consistency'],['form','Last 5'],['trend','Trend/game'],['wins','Daily wins'],['winRate','Win rate'],['streak','Best streak'],['tilesPerGame','Tiles/game'],['ppa','Pts/answer'],['blankRate','⬛ rate'],['rarePlus','🦑🏮🌟 rate'],['deep','🏮'],['krillions','🌟'],['last','Last played']
+];
+function renderTable(stats, names){
+  $('statHead').innerHTML = COLS.map(([k,l]) => `<th data-k="${k}"${k===sortKey?` aria-sort="${sortDir>0?'ascending':'descending'}"`:''}>${l}</th>`).join('');
+  const rows = [...stats].sort((a,b) => {
+    const x = a[sortKey], y = b[sortKey];
+    if (typeof x === 'string') return sortDir * x.localeCompare(y);
+    return sortDir * ((x ?? -Infinity) - (y ?? -Infinity));
+  });
+  const bestOf = k => { const v = stats.map(s=>s[k]).filter(x=>x!=null); if (!v.length) return null;
+    const lowWins = k==='sd' || k==='blankRate' || ((k==='avg'||k==='median'||k==='best'||k==='worst'||k==='form') && lowerBetter) || (k==='trend' && lowerBetter);
+    return lowWins ? Math.min(...v) : Math.max(...v); };
+  const hl = {}; ['avg','median','best','sd','form','trend','wins','winRate','streak','tilesPerGame','ppa','blankRate','rarePlus','deep','krillions'].forEach(k => hl[k] = stats.length > 1 ? bestOf(k) : null);
+  $('statBody').innerHTML = rows.map(s => `<tr>
+    <td><span class="dot" style="background:${playerColor(names,s.player)}"></span>${esc(s.player)}</td>
+    <td>${s.n}</td>
+    ${['avg','median','best','worst','sd','form'].map(k=>`<td class="${hl[k]===s[k]?'best':''}">${r1(s[k])}</td>`).join('')}
+    <td class="${hl.trend===s.trend&&s.n>=3?'best':''}">${s.n>=3?(s.trend>=0?'+':'')+r1(s.trend):'–'}</td>
+    <td class="${hl.wins===s.wins&&s.wins?'best':''}">${s.wins}</td>
+    <td class="${hl.winRate===s.winRate&&s.winRate?'best':''}">${s.winRate==null?'–':Math.round(s.winRate*100)+'%'}</td>
+    <td class="${hl.streak===s.streak?'best':''}">${s.streak} day${s.streak>1?'s':''}</td>
+    <td class="${hl.tilesPerGame===s.tilesPerGame&&s.tilesPerGame?'best':''}">${r1(s.tilesPerGame)}</td>
+    <td class="${hl.ppa===s.ppa&&s.ppa?'best':''}">${r1(s.ppa)}</td>
+    <td class="${hl.blankRate===s.blankRate&&s.blankRate!=null?'best':''}">${s.blankRate==null?'–':Math.round(s.blankRate*100)+'%'}</td>
+    <td class="${hl.rarePlus===s.rarePlus&&s.rarePlus?'best':''}">${s.rarePlus==null?'–':Math.round(s.rarePlus*100)+'%'}</td>
+    <td class="${hl.deep===s.deep&&s.deep?'best':''}">${s.deep}</td>
+    <td class="${hl.krillions===s.krillions&&s.krillions?'best':''}">${s.krillions}</td>
+    <td>${fmtDate(s.last)}</td></tr>`).join('') || `<tr><td colspan="${COLS.length}" style="text-align:left;color:var(--muted)">No games yet.</td></tr>`;
+}
+
+function renderDays(names){
+  const byDay = new Map();
+  for (const g of games) { const k = dayKey(g); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(g); }
+  // newest first: by latest date in the group, then puzzle number
+  const days = [...byDay.entries()].map(([k,l]) => ({ k, l, d: l.map(g=>g.date).sort().pop(), p: l[0].puzzle || 0 }))
+    .sort((a,b) => b.d.localeCompare(a.d) || b.p - a.p).slice(0,14);
+  $('days').innerHTML = days.map(({ l, d, p }) => {
+    const list = l.sort((a,b) => lowerBetter ? a.score-b.score : b.score-a.score);
+    const multi = new Set(list.map(g=>g.player)).size > 1, top = list[0].score;
+    return `<div class="day"><div class="d">${p ? '#'+p+'<br>' : ''}<small style="color:var(--muted);font-weight:400">${parseDate(d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</small></div>
+      <div class="ps">${list.map(g=>`<span class="pill${multi&&g.score===top?' win':''}">${esc(g.player)} ${r1(g.score)}</span>`).join('')}</div></div>`;
+  }).join('') || '<p>No games yet.</p>';
+}
+
+function renderRecent(){
+  const list = [...games].sort((a,b)=> b.at - a.at).slice(0,25);
+  $('recent').innerHTML = list.map(g => `<tr><td>${esc(g.player)}${g.tiles?`<br><span style="letter-spacing:1px">${tilesToEmoji(g.tiles)}</span>`:''}${g.note?`<br><small style="color:var(--muted)">${esc(g.note)}</small>`:''}</td>
+    <td><b>${r1(g.score)}</b></td><td>${g.puzzle?'#'+g.puzzle+'<br>':''}${fmtDate(g.date)}</td>
+    <td>${(canEdit || (me && g.by===me)) ? `<button class="del" data-id="${esc(g.id)}" type="button">Remove</button>` : ''}</td></tr>`).join('')
+    || '<tr><td colspan="4" style="color:var(--muted)">No games yet.</td></tr>';
+}
+
+function renderNames(names){
+  $('names').innerHTML = names.map(n=>`<option value="${esc(n)}">`).join('');
+  $('nameChips').innerHTML = names.slice(0,8).map(n=>`<button type="button" class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join('');
+}
+
+function renderTiles(stats, names){
+  $('tileLegend').innerHTML = TILES.map(t => `<span><span class="dot" style="background:${t.c};margin:0"></span>${t.e} ${t.name} · ${t.v}</span>`).join('');
+  const withTiles = stats.filter(s => s.tileTotal).sort((a,b) => (b.ppa||0) - (a.ppa||0));
+  const byPts = mixMode === 'p';
+  $('mix').innerHTML = withTiles.map(s => {
+    const src = byPts ? s.pts : s.tc, total = Object.values(src).reduce((a,b)=>a+b,0) || 1;
+    return `<div class="mixrow"><b>${esc(s.player)}</b>
+    <div class="mixbar" title="${esc(TILES.map(t=>t.name+': '+s.tc[t.k]+' ('+s.pts[t.k]+' pts)').join(', '))}">${TILES.map(t => src[t.k] ? `<i style="width:${src[t.k]/total*100}%;background:${t.c}"></i>` : '').join('')}</div>
+    <small>${r1(s.ppa)} pts/ans</small></div>`;
+  }).join('') || '<p>Paste a result with tiles to see this.</p>';
+  // trophies
+  const tiled = games.filter(g => g.tiles);
+  const rank = (t, k) => tiled.length ? tiled.reduce((a,b) => count(b.tiles,k) > count(a.tiles,k) ? b : a) : null;
+  const count = (str, k) => [...str].filter(c => c === k).length;
+  const rarity = g => tilePts(g.tiles);
+  const list = [];
+  if (tiled.length) {
+    const longest = tiled.reduce((a,b) => b.tiles.length > a.tiles.length ? b : a);
+    if (new Set(tiled.map(g=>g.tiles.length)).size > 1) list.push(['📏', 'Longest board', `${longest.player} · ${longest.tiles.length} tiles${longest.puzzle?' on #'+longest.puzzle:''}`]);
+    const rarest = tiled.reduce((a,b) => rarity(b)/b.tiles.length > rarity(a)/a.tiles.length ? b : a);
+    list.push(['🔭', 'Rarest board', `${rarest.player} · ${tilesToEmoji(rarest.tiles)} · ${r1(rarity(rarest)/rarest.tiles.length)} pts/answer`]);
+    const richest = tiled.reduce((a,b) => tilePts(b.tiles) > tilePts(a.tiles) ? b : a);
+    list.push(['💰', 'Most tile points in a game', `${richest.player} · ${tilePts(richest.tiles)} pts${richest.puzzle?' on #'+richest.puzzle:''}`]);
+    const clean = tiled.filter(g => !g.tiles.includes('n')).length;
+    list.push(['✅', 'Clean sheets', `${clean} of ${tiled.length} games with no ⬛ blanks`]);
+    const deepest = rank(null,'d'); if (count(deepest.tiles,'d')) list.push(['🏮', 'Most deep cuts in a game', `${deepest.player} · ${count(deepest.tiles,'d')}${deepest.puzzle?' on #'+deepest.puzzle:''}`]);
+    const k = stats.filter(s=>s.krillions).sort((a,b)=>b.krillions-a.krillions)[0];
+    list.push(['🌟', 'Krillion hunter', k ? `${k.player} · ${k.krillions} 🌟 found` : 'Nobody has found one yet']);
+    const clown = stats.filter(s=>s.tileTotal).sort((a,b)=>b.tc.c/b.tileTotal - a.tc.c/a.tileTotal)[0];
+    if (clown && clown.tc.c) list.push(['🤡', 'Too clever for their own good', `${clown.player} · ${Math.round(clown.tc.c/clown.tileTotal*100)}% of answers`]);
+    const plank = stats.filter(s=>s.tileTotal).sort((a,b)=>b.tc.p/b.tileTotal - a.tc.p/a.tileTotal)[0];
+    if (plank && plank.tc.p) list.push(['🫧', 'Plankton eater', `${plank.player} · ${Math.round(plank.tc.p/plank.tileTotal*100)}% of answers`]);
+    const blank = stats.filter(s=>s.tileTotal).sort((a,b)=>b.blankRate-a.blankRate)[0];
+    if (blank && blank.tc.n) list.push(['⬛', 'Blank stare', `${blank.player} · ${Math.round(blank.blankRate*100)}% no answer`]);
+  }
+  $('trophies').innerHTML = list.map(([e,t,d]) => `<div class="trophy"><div class="e">${e}</div><b>${t}</b><span>${esc(d)}</span></div>`).join('');
+}
+
+/* ---------- charts ---------- */
+function themeColors(){
+  const cs = getComputedStyle(document.body);
+  return { ink: cs.color, line: getComputedStyle(document.querySelector('.card')).borderColor };
+}
+function mk(id, cfg){
+  if (!window.Chart) return;
+  const { ink, line } = themeColors();
+  Chart.defaults.color = ink; Chart.defaults.borderColor = line; Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
+  if (charts[id]) charts[id].destroy();
+  cfg.options = Object.assign({ responsive:true, maintainAspectRatio:false, animation: matchMedia('(prefers-reduced-motion: reduce)').matches ? false : {duration:300},
+    plugins:{ legend:{ labels:{ boxWidth:12, usePointStyle:true } } } }, cfg.options||{});
+  charts[id] = new Chart($(id), cfg);
+}
+
+function renderCharts(stats, names){
+  if (!window.Chart) return;
+  // tile totals
+  const tot = TILES.map(t => stats.reduce((a,s) => a + s.tc[t.k], 0));
+  mk('cTiles', { type:'bar', data:{ labels: TILES.map((t,i) => `${t.e} ${tot[i]} × ${t.v}`), datasets:[
+    { label:'Points earned', data: TILES.map((t,i)=>tot[i]*t.v), backgroundColor: TILES.map(t=>t.c), borderRadius:6 }
+  ]}, options:{ indexAxis:'y', plugins:{ legend:{display:false}, tooltip:{ callbacks:{ title: items => TILES[items[0].dataIndex].name, label: c => `${tot[c.dataIndex]} tiles · ${c.raw.toLocaleString()} pts` } } },
+    scales:{ x:{ ticks:{precision:0}, title:{display:true,text:'points earned'} } } } });
+
+  // line
+  const dates = [...new Set(games.map(g=>g.date))].sort();
+  const lineSets = names.map(p => {
+    const list = stats.find(s=>s.player===p).list;
+    const pts = {}; const vals = [];
+    list.forEach((g,i) => {
+      vals.push(g.score);
+      let v = g.score;
+      if (lineMode==='roll') { const w = vals.slice(-5); v = w.reduce((a,b)=>a+b,0)/w.length; }
+      if (lineMode==='cum') v = vals.reduce((a,b)=>a+b,0)/vals.length;
+      pts[g.date] = v; // last game of the day wins for the plot
+    });
+    const c = playerColor(names,p);
+    return { label:p, data: dates.map(d => pts[d] ?? null), borderColor:c, backgroundColor:c, spanGaps:true, tension:.25, pointRadius:3, borderWidth:2 };
+  });
+  mk('cLine', { type:'line', data:{ labels: dates.map(fmtDate), datasets: lineSets },
+    options:{ interaction:{mode:'nearest',intersect:false}, scales:{ y:{ reverse: lowerBetter } } } });
+
+  // histogram
+  const all = games.map(g=>g.score);
+  if (all.length) {
+    const lo = Math.min(...all), hi = Math.max(...all);
+    const bins = Math.min(12, Math.max(4, Math.ceil(Math.sqrt(all.length))));
+    const raw = (hi - lo) / bins || 1;
+    const mag = 10 ** Math.floor(Math.log10(raw)); const width = [1,2,2.5,5,10].map(m=>m*mag).find(w=>w>=raw);
+    const start = Math.floor(lo/width)*width; const count = Math.max(1, Math.ceil((hi - start + 1e-9)/width));
+    const labels = Array.from({length:count}, (_,i)=> `${r1(start+i*width)}–${r1(start+(i+1)*width)}`);
+    mk('cHist', { type:'bar', data:{ labels, datasets: names.map(p => {
+      const arr = Array(count).fill(0);
+      games.filter(g=>g.player===p).forEach(g => arr[Math.min(count-1, Math.floor((g.score-start)/width))]++);
+      return { label:p, data:arr, backgroundColor: playerColor(names,p) };
+    }) }, options:{ scales:{ x:{stacked:true}, y:{stacked:true, ticks:{precision:0}, title:{display:true,text:'games'}} } } });
+  } else mk('cHist', { type:'bar', data:{labels:[],datasets:[]} });
+
+  // day of week
+  const dowSum = Array(7).fill(0), dowN = Array(7).fill(0);
+  games.forEach(g => { const d = parseDate(g.date).getDay(); dowSum[d]+=g.score; dowN[d]++; });
+  mk('cDow', { data:{ labels: DOW, datasets:[
+    { type:'bar', label:'Average score', data: dowSum.map((s,i)=> dowN[i] ? s/dowN[i] : null), backgroundColor:'#3b8fe0', yAxisID:'y', borderRadius:6 },
+    { type:'line', label:'Games played', data: dowN, borderColor:'#ff6b57', backgroundColor:'#ff6b57', yAxisID:'y2', tension:.3 }
+  ]}, options:{ scales:{ y:{ position:'left' }, y2:{ position:'right', grid:{drawOnChartArea:false}, ticks:{precision:0} } } } });
+
+  // range
+  const order = [...stats].sort((a,b)=> lowerBetter ? a.avg-b.avg : b.avg-a.avg);
+  mk('cRange', { type:'bar', data:{ labels: order.map(s=>s.player), datasets:[
+    { label:'Worst → best', data: order.map(s=>[Math.min(s.best,s.worst), Math.max(s.best,s.worst)]), backgroundColor: order.map(s=>playerColor(names,s.player)+'55'), borderColor: order.map(s=>playerColor(names,s.player)), borderWidth:1, borderRadius:6 },
+    { type:'line', label:'Average', data: order.map(s=>s.avg), showLine:false, pointStyle:'rectRot', pointRadius:7, borderColor:'#0b1e33', backgroundColor:'#ffc23d' }
+  ]}, options:{ indexAxis:'y' } });
+
+  // games & wins
+  mk('cWins', { type:'bar', data:{ labels: names, datasets:[
+    { label:'Games played', data: names.map(p=>stats.find(s=>s.player===p).n), backgroundColor:'#3b8fe0', borderRadius:6 },
+    { label:'Daily wins', data: names.map(p=>stats.find(s=>s.player===p).wins), backgroundColor:'#ff6b57', borderRadius:6 }
+  ]}, options:{ scales:{ y:{ ticks:{precision:0} } } } });
+}
+
+/* ---------- events ---------- */
+$('minGames').addEventListener('change', () => { store.set('krillion-min', $('minGames').value); render(); });
+$('nameChips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { $('player').value = b.dataset.n; $('score').focus(); } });
+$('lineMode').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  lineMode = b.dataset.m;
+  [...$('lineMode').children].forEach(x => x.setAttribute('aria-pressed', x===b));
+  render();
+});
+$('mixMode').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  mixMode = b.dataset.m;
+  [...$('mixMode').children].forEach(x => x.setAttribute('aria-pressed', x===b));
+  $('mixNote').textContent = mixMode === 'p' ? "Share of each player's tile points from each tile type, ranked by points per answer." : "Share of each player's answers in each tile type, ranked by points per answer.";
+  render();
+});
+$('statHead').addEventListener('click', e => {
+  const th = e.target.closest('th'); if (!th) return;
+  const k = th.dataset.k;
+  if (k === sortKey) sortDir = -sortDir; else { sortKey = k; sortDir = k==='player' ? 1 : -1; }
+  render();
+});
+new MutationObserver(() => render()).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
+const mq = matchMedia('(prefers-color-scheme: dark)'); mq.addEventListener?.('change', () => render());
+
+let parsedTiles = '';
+function onPaste(){
+  const r = parseResult($('paste').value);
+  parsedTiles = r?.tiles || '';
+  if (!r) { $('parsed').textContent = $('paste').value.trim() ? "Couldn't read that. Fill in the score below." : ''; return; }
+  if (r.score == null && r.tiles) r.score = tilePts(r.tiles);   // no score line: add up the tiles
+  if (r.score != null) $('score').value = r.score;
+  if (r.puzzle) {
+    $('puzzle').value = r.puzzle;
+    const same = games.find(g => g.puzzle === r.puzzle);   // someone already logged this puzzle: use their date
+    if (same) $('date').value = same.date;
+  }
+  $('parsed').innerHTML = `Read: ${r.puzzle ? '<b>#'+r.puzzle+'</b> · ' : ''}${r.score != null ? '<b>'+r.score+'</b> points' : 'no score found'}`
+    + (r.tiles ? ` · ${r.tiles.length} tile${r.tiles.length>1?'s':''} worth ${tilePts(r.tiles)} pts${tilePts(r.tiles) === r.score ? ' ✓' : ''}<span class="tiles">${tilesToEmoji(r.tiles)}</span>` : '');
+}
+$('paste').addEventListener('input', onPaste);
+
+function setMsg(t, cls=''){ $('msg').textContent = t; $('msg').className = 'msg ' + cls; }
+
+/* ---------- Supabase (plain REST, no library) ---------- */
+const configured = /^https:\/\/.+/.test(SUPABASE_URL) && !SUPABASE_KEY.startsWith('PASTE');
+async function api(path, opts = {}){
+  const r = await fetch(SUPABASE_URL.replace(/\/$/,'') + '/rest/v1/' + path, {
+    ...opts,
+    headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal', ...(opts.headers||{}) }
+  });
+  if (!r.ok) throw new Error(r.status + ' ' + await r.text());
+  const txt = await r.text(); return txt ? JSON.parse(txt) : null;
+}
+const toRow = g => ({ id: g.id, player: g.player, score: g.score, date: g.date, puzzle: g.puzzle, tiles: g.tiles || '', note: g.note || '', device: g.by || null, created_ms: g.at });
+async function load(){
+  try {
+    const rows = await api('scores?select=*&order=created_ms.asc&limit=20000');
+    games = rows.map(r => ({ id: r.id, player: r.player, score: +r.score, date: String(r.date).slice(0,10), puzzle: +r.puzzle || null,
+        tiles: typeof r.tiles === 'string' ? r.tiles.replace(/[^npcsrdk]/g,'') : '', note: r.note || '', by: r.device, at: +r.created_ms || 0 }))
+      .filter(g => g.player && isFinite(g.score) && /^\d{4}-\d{2}-\d{2}$/.test(g.date));
+    $('status').textContent = '';
+    render();
+  } catch (err) {
+    $('status').textContent = 'Could not load scores. Check your connection and reload.';
+    console.error(err);
+  }
+}
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!db) return setMsg('The scoreboard is not set up yet (see README).', 'err');
+  const player = $('player').value.trim().replace(/\s+/g,' ');
+  const score = parseFloat($('score').value);
+  const date = $('date').value;
+  if (!player) return setMsg('Add your name.', 'err');
+  if (!isFinite(score)) return setMsg('Enter a score.', 'err');
+  if (!date) return setMsg('Pick the date you played.', 'err');
+  await load();   // get the latest before checking for duplicates
+  // keep names consistent: match an existing player case-insensitively
+  const existing = [...new Set(games.map(g=>g.player))].find(n => n.toLowerCase() === player.toLowerCase());
+  const name = existing || player;
+  const puzzle = parseInt($('puzzle').value) || null;
+  if (puzzle && games.some(g => g.puzzle === puzzle && g.player === name)) return setMsg(`${name} already has a score for #${puzzle}. Remove the old one first.`, 'err');
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+  const g = { id, player: name, score, date, puzzle, tiles: parsedTiles, note: $('note').value.trim().slice(0,80), by: me, at: Date.now() };
+  $('submit').disabled = true; setMsg('Saving…');
+  try {
+    await api('scores', { method:'POST', body: JSON.stringify(toRow(g)) });
+    store.set('krillion-name', name);
+    $('player').value = name; $('score').value = ''; $('note').value = ''; $('paste').value = ''; $('puzzle').value = ''; parsedTiles = ''; $('parsed').textContent = '';
+    setMsg(`Saved ${r1(score)} for ${name}.`, 'ok');
+    await load();
+  } catch (err) {
+    console.error(err); setMsg('Could not save. Try again in a moment.', 'err');
+  } finally { $('submit').disabled = false; }
+});
+
+$('recent').addEventListener('click', async e => {
+  const b = e.target.closest('.del'); if (!b || !db) return;
+  const g = games.find(x => x.id === b.dataset.id); if (!g) return;
+  b.disabled = true;
+  try {
+    await api('scores?id=eq.' + encodeURIComponent(g.id), { method:'DELETE' });
+    lastDeleted = g;
+    $('toastText').textContent = `Removed ${g.player}'s ${r1(g.score)}.`;
+    $('toast').style.display = 'flex'; clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $('toast').style.display = 'none'; lastDeleted = null; }, 7000);
+    await load();
+  } catch { b.disabled = false; setMsg('Could not remove that game.', 'err'); }
+});
+$('undo').addEventListener('click', async () => {
+  if (!lastDeleted || !db) return;
+  const g = lastDeleted; lastDeleted = null; $('toast').style.display = 'none';
+  try { await api('scores', { method:'POST', body: JSON.stringify(toRow(g)) }); await load(); } catch { setMsg('Undo failed.', 'err'); }
+});
+
+/* ---------- start ---------- */
+render();
+if (!configured) {
+  setMsg('Not connected yet: paste your Supabase URL and key at the top of the script.', 'err');
+  $('board').innerHTML = '<div class="empty">Scoreboard not set up yet.</div>';
+} else {
+  db = true;
+  $('submit').disabled = false; setMsg('Ready.');
+  load();
+  setInterval(() => { if (document.visibilityState === 'visible') load(); }, 20000);   // pick up friends' new scores
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(); });
+}
+}
+</script>
+
+</body>
+</html>
